@@ -1,0 +1,63 @@
+version: '3.7'
+
+services:
+  minio:
+    image: minio/minio:latest
+    container_name: minio
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    ports:
+      - "9000:9000"
+      - "9001:9001" # For the MinIO Console (optional)
+    volumes:
+      - minio_data:/data
+    command: server /data --console-address ":9001"
+    restart: always
+    networks: 
+      - s3-middleware
+
+  redis:
+    image: redis:7-alpine
+    container_name: redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+      - ./configs/redis.conf:/usr/local/etc/redis/redis.conf:ro
+    networks: 
+      - s3-middleware
+
+  s3-middleware:
+    container_name: s3-middleware
+    image: s3-middleware:latest
+    build: .
+    hostname: minio-wrapper
+    restart: always
+    ports:
+      - 8081:8081
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "50m"
+        max-file: "4"
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - /etc/timezone:/etc/timezone:ro
+    env_file:
+      - .env
+    depends_on:
+      - redis
+      - minio
+    networks: 
+      - s3-middleware
+
+
+networks:
+  s3-middleware:
+    external: true
+
+volumes:
+  minio_data:
+  redis_data:
