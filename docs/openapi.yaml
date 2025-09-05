@@ -1,0 +1,297 @@
+openapi: 3.0.0
+info:
+  title: S3-Middleware
+  description: S3-Middleware Documentation For Developers To Use S3 buckets
+  version: 1.0.0
+paths:
+  /api/v1/app/create:
+    post:
+      summary: Create Apps Endpoint
+      operationId: CreateApp
+      tags:
+        - App
+      requestBody:
+        description: The endpoint to create new application to use s3 buckets 
+        required: true
+        content:
+          application/json:
+            schema:
+              properties:
+                name:
+                  type: string
+                team:
+                  type: string
+                maxSize:
+                  type: int
+
+      responses:
+        '201':
+          description: Return app information
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateApp'
+
+  /api/v1/app/buckets:
+    get:
+      summary: List of App Buckets Endpoint
+      operationId: ListBuckets
+      tags:
+        - App
+      parameters:
+        - name: token
+          in: query
+          description: The token of your app to authenticate and return list of own buckets
+          required: true
+          schema:
+            type: string
+
+      responses:
+        '200':
+          description: Return app buckets list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListBuckets'
+
+  /api/v1/bucket/create:
+    post:
+      summary: Create Bucket Endpoint
+      operationId: CreateBucket
+      tags:
+        - Bucket
+      requestBody:
+        description: The endpoint to create new bucket for apps in s3 
+        required: true
+        content:
+          application/json:
+            schema:
+              properties:
+                name:
+                  type: string
+                service_name:
+                  type: string
+                token:
+                  type: string
+                type:
+                  type: string
+                quota: 
+                  type: int
+
+      responses:
+        '201':
+          description: Return bucket information
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateBucket'
+
+
+  /api/v1/bucket/objects:
+    get:
+      summary: List of objects Endpoint
+      operationId: ListObjects
+      tags:
+        - Bucket
+      parameters:
+        - name: token
+          in: query
+          description: The token of your app to authenticate 
+          required: true
+          schema:
+            type: string
+        - name: bucket
+          in: query
+          description: The name of your bucket to authenticate and return list of objects
+          required: true
+          schema:
+            type: string
+
+
+      responses:
+        '200':
+          description: Return list of objects in public buckets
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListObjects'
+  
+  /api/v1/file/upload:
+    post:
+      summary: Upload file to s3 buckets
+      operationId: UploadFile
+      tags:
+        - File
+      requestBody:
+        description: The method for upload new file to s3 bucket
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+                app_token:
+                  type: string
+                bucket_name:
+                  type: string
+                path:
+                  type: string
+      responses:
+        '201':
+          description: Return path of the object url
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response200'
+
+
+  /api/v1/file/{encrypted_string}?token={application_token}:
+    get:
+      summary: Download file from buckets
+      operationId: DownloadFile
+      tags:
+        - File
+      parameters:
+        - name: encrypted_string
+          in: path
+          description: The encrypted string returned in upload file response
+          required: true
+          schema:
+            type: string
+        - name: token
+          in: query
+          description: The token of your application to authenticate to use bucket files
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Stream the object from s3 buckets
+
+    delete:
+      summary: Delete file from private buckets
+      operationId: DeleteFile
+      tags:
+        - File
+      parameters:
+        - name: encrypted_string
+          in: path
+          description: The encrypted string returned in upload file response
+          required: true
+          schema:
+            type: string
+        - name: token
+          in: query
+          description: The token of your application to authenticate to use bucket files
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Delete the object from s3 buckets
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response200'
+
+components:
+  schemas:
+    CreateApp: 
+      type: object
+      properties:
+        success:
+          type: bool
+          default: true
+        message:
+          type: string
+          default: ""
+        data:
+          type: object
+          properties:
+            id: 
+              type: int
+            max_size: 
+              type: int
+            name:
+              type: string
+            team: 
+              type: string
+            token: 
+              type: string
+
+    ListBuckets: 
+      type: object
+      properties:
+        success:
+          type: bool
+          default: true
+        message:
+          type: string
+          default: ""
+        data:
+          type: array
+
+    CreateBucket: 
+      type: object
+      properties:
+        success:
+          type: bool
+          default: true
+        message:
+          type: string
+          default: ""
+        data:
+          type: object
+          properties:
+            id: 
+              type: int
+            name:
+              type: string
+            quota: 
+              type: int
+            app_token: 
+              type: string
+            service_name:
+              type: string
+            type: 
+              type: string
+            full_name:
+              type: string
+
+    ListObjects: 
+      type: object
+      properties:
+        success:
+          type: bool
+          default: true
+        message:
+          type: string
+          default: ""
+        data:
+          type: array
+
+    Response200:
+      type: object
+      properties:
+        success:
+          type: bool
+          default: true
+        message:
+          type: string
+          default: ""
+        data:
+          type: string
+          
+tags:
+  - name: App
+    description: All endpoints for create app and list of the app buckets
+
+  - name: Bucket
+    description: All endpoints for s3 buckets
+
+  - name: File
+    description: All endpoints for download and upload a file in s3 buckets
+
